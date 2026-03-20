@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio-Simplifier | Medical Agent</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+        h1 { color: #2c3e50; text-align: center; }
+        .upload-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; margin-bottom: 20px; }
+        input[type="file"] { margin: 20px 0; }
+        button { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #2980b9; }
+        #loader { display: none; margin-top: 20px; color: #7f8c8d; font-style: italic; }
+        .result-card { background: white; padding: 20px; border-radius: 12px; border-left: 5px solid #2ecc71; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .status-high { color: #e74c3c; font-weight: bold; }
+        .status-low { color: #f39c12; font-weight: bold; }
+        .status-normal { color: #27ae60; font-weight: bold; }
+        .summary-box { background: #e8f4f8; padding: 20px; border-radius: 8px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+    <h1>The Medical Literacy Agent</h1>
+    
+    <div class="upload-card">
+        <p>Upload a complex biological or medical report (PDF) to get a plain-English translation.</p>
+        <input type="file" id="pdfUpload" accept=".pdf">
+        <br>
+        <button onclick="analyzePDF()">Analyze Report</button>
+        <div id="loader">Processing document with AI... This may take a few seconds.</div>
+    </div>
+
+    <div id="resultsContainer"></div>
+
+    <script>
+        async function analyzePDF() {
+            const fileInput = document.getElementById('pdfUpload');
+            const loader = document.getElementById('loader');
+            const resultsContainer = document.getElementById('resultsContainer');
+
+            if (!fileInput.files[0]) {
+                alert("Please select a PDF file first.");
+                return;
+            }
+
+            // Show loader, clear old results
+            loader.style.display = 'block';
+            resultsContainer.innerHTML = '';
+
+            // Prepare the file
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            try {
+                // Send to FastAPI backend
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                loader.style.display = 'none';
+
+                if (data.error) {
+                    resultsContainer.innerHTML = `<p style="color:red;">Error: ${data.error}</p>`;
+                    return;
+                }
+
+                // Render the Summary
+                let htmlContent = `<div class="summary-box"><h3>General Summary</h3><p>${data.general_summary}</p></div><h3>Detailed Markers</h3>`;
+
+                // Render the Patient Markers
+                data.patient_markers.forEach(marker => {
+                    let statusClass = marker.status.toLowerCase() === 'high' ? 'status-high' : 
+                                      (marker.status.toLowerCase() === 'low' ? 'status-low' : 'status-normal');
+                    
+                    htmlContent += `
+                        <div class="result-card">
+                            <h4>${marker.marker_name} <span style="float:right;" class="${statusClass}">${marker.status} (${marker.value})</span></h4>
+                            <p>${marker.simple_explanation}</p>
+                        </div>
+                    `;
+                });
+
+                resultsContainer.innerHTML = htmlContent;
+
+            } catch (err) {
+                loader.style.display = 'none';
+                resultsContainer.innerHTML = `<p style="color:red;">Failed to connect to the server.</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

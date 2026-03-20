@@ -1,0 +1,11 @@
+# Environments
+venv/
+__pycache__/
+
+# Security
+.env
+credentials.json
+
+# Test Data
+*.pdf
+temp_*.pdf

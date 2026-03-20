@@ -1,0 +1,7 @@
+Name medical-report-extractor
+ID b318b002f9bd1ec2
+Status Enabled
+Processor Type Document OCR
+Created Mar 18, 2026, 2:44:27 PM
+Encryption Type Google-managed
+Region asia-south1
